@@ -1,11 +1,10 @@
 import os
 import re
-from datetime import datetime
-import zoneinfo  # برای تنظیم دقیق ساعت تهران
+from datetime import datetime, timezone, timedelta
 import yfinance as yf
 import yaml
 
-# لیست ۱۰ شرکت کلیدی زنجیره ارزش نیمه‌هادی (با نمادهای دلاری همگن)
+# لیست شرکت‌ها با نمادهای دلاری (USD) برای مقایسه استاندارد
 COMPANIES = {
     'NVDA': {
         'name': 'NVIDIA',
@@ -84,18 +83,17 @@ def fetch_data():
                 'gross_margin': gross_margin,
                 'pe_ratio': pe_ratio
             })
-            print(f"✓ داده‌های {ticker_symbol} دریافت شد.")
+            print(f"✓ {ticker_symbol} دریافت شد.")
         except Exception as e:
-            print(f" خطا در دریافت {ticker_symbol}: {e}")
+            print(f" خطا در {ticker_symbol}: {e}")
             
-    # مرتب‌سازی نزولی بر اساس ارزش بازار دلاری
+    # مرتب‌سازی نزولی دلاری
     data.sort(key=lambda x: x['market_cap'] if x['market_cap'] else 0, reverse=True)
     return data
 
 def update_individual_notes(companies_data):
-    # تنظیم تاریخ با منطقه زمانی تهران
-    tehran_tz = zoneinfo.ZoneInfo("Asia/Tehran")
-    today_str = datetime.now(tehran_tz).strftime('%Y-%m-%d')
+    tehran_offset = timezone(timedelta(hours=3, minutes=30))
+    today_tehran = datetime.now(tehran_offset).strftime('%Y-%m-%d')
     
     for comp in companies_data:
         path = comp['file_path']
@@ -121,25 +119,23 @@ def update_individual_notes(companies_data):
         fm['revenue_ttm_b'] = round(comp['revenue'] / 1e9, 2) if comp['revenue'] else None
         fm['gross_margin_pct'] = round(comp['gross_margin'] * 100, 2) if comp['gross_margin'] else None
         fm['pe_ratio'] = round(comp['pe_ratio'], 2) if comp['pe_ratio'] else None
-        fm['last_financial_update'] = today_str
+        fm['last_financial_update'] = today_tehran
 
         new_frontmatter = yaml.dump(fm, allow_unicode=True, sort_keys=False).strip()
         new_content = f"---\n{new_frontmatter}\n---\n{body}"
 
         with open(path, 'w', encoding='utf-8') as f:
             f.write(new_content)
-        print(f"بروزرسانی نوت اختصاصی: {path}")
 
 def update_dashboard(companies_data):
     if not os.path.exists(DASHBOARD_PATH):
-        print(f"فایل داشبورد در مسیر {DASHBOARD_PATH} پیدا نشد!")
+        print("داشبورد یافت نشد!")
         return
 
-    # ساعت دقیق به وقت تهران
-    tehran_tz = zoneinfo.ZoneInfo("Asia/Tehran")
-    tehran_now = datetime.now(tehran_tz).strftime('%Y-%m-%d ساعت %H:%M (به وقت تهران)')
+    tehran_offset = timezone(timedelta(hours=3, minutes=30))
+    now_tehran = datetime.now(tehran_offset).strftime('%Y-%m-%d ساعت %H:%M به وقت تهران')
     
-    header = "| رتبه | شرکت | نماد | نقش در زنجیره ارزش | ارزش بازار ($B) | درآمد سالانه ($B) | حاشیه سود ناخالص | P/E |\n|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---:|"
+    header = "| رتبه | شرکت | نماد | نقش در زنجیره ارزش | ارزش بازار | درآمد سالانه | حاشیه سود ناخالص | P/E |\n|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---:|"
     
     table_rows = []
     for rank, comp in enumerate(companies_data, 1):
@@ -156,9 +152,8 @@ def update_dashboard(companies_data):
     with open(DASHBOARD_PATH, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    update_badge = f"> 🕒 **آخرین به‌روزرسانی زنده:** `{tehran_now}`"
+    update_badge = f"> 🕒 **آخرین به‌روزرسانی زنده:** `{now_tehran}`"
 
-    # جدا کردن بخش‌های قبل از جدول و بازنویسی کامل جدول بدون باقی‌مانده‌های قدیمی
     target_header = "### 🏛️ جدول مقایسه‌ای ارکان زنجیره ارزش"
     if target_header in content:
         prefix = content.split(target_header)[0]
@@ -168,7 +163,7 @@ def update_dashboard(companies_data):
 
     with open(DASHBOARD_PATH, 'w', encoding='utf-8') as f:
         f.write(new_content)
-    print("داشبورد با ساعت تهران و جدول تمیز بازنویسی شد.")
+    print("داشبورد با موفقیت بازنویسی شد.")
 
 if __name__ == '__main__':
     data = fetch_data()
