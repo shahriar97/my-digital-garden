@@ -174,4 +174,3 @@ if __name__ == '__main__':
     data = fetch_data()
     update_individual_notes(data)
     update_dashboard(data)
-
