@@ -4,65 +4,83 @@ from datetime import datetime, timezone, timedelta
 import yfinance as yf
 import yaml
 
-# لیست شرکت‌ها با نمادهای دلاری (USD) برای مقایسه استاندارد
+# تعریف شرکت‌ها همراه با نام فایل و لایه زنجیره ارزش
 COMPANIES = {
     'NVDA': {
         'name': 'NVIDIA',
-        'role': 'پیشرو شتاب‌دهنده‌های هوش مصنوعی و GPU',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/NVIDIA.md'
+        'filename': 'NVIDIA.md',
+        'sector': 'طراحی بدون کارخانه (Fabless)',
+        'role': 'پیشرو شتاب‌دهنده‌های هوش مصنوعی و GPU'
     },
     'TSM': {
         'name': 'TSMC',
-        'role': 'غول انحصاری تولید قراردادی پیشرفته (Foundry)',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/TSMC.md'
+        'filename': 'TSMC.md',
+        'sector': 'ریخته‌گری (Foundry)',
+        'role': 'غول انحصاری تولید قراردادی پیشرفته'
     },
     'AVGO': {
         'name': 'Broadcom',
-        'role': 'زیرساخت شبکه و تراشه‌های سفارشی AI (ASIC)',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Broadcom.md'
+        'filename': 'Broadcom.md',
+        'sector': 'طراحی بدون کارخانه (Fabless)',
+        'role': 'زیرساخت شبکه و تراشه‌های سفارشی AI'
     },
     'ASML': {
         'name': 'ASML',
-        'role': 'انحصار ماشین‌آلات لیتوگرافی EUV',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/ASML.md'
+        'filename': 'ASML.md',
+        'sector': 'تجهیزات ساخت (WFE)',
+        'role': 'انحصار مطلق ماشین‌آلات لیتوگرافی EUV'
     },
     'AMD': {
         'name': 'AMD',
-        'role': 'پردازنده‌های دیتاسنتر، شتاب‌دهنده‌ها و CPU',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/AMD.md'
+        'filename': 'AMD.md',
+        'sector': 'طراحی بدون کارخانه (Fabless)',
+        'role': 'پردازنده‌های دیتاسنتر، شتاب‌دهنده‌ها و CPU'
     },
     'QCOM': {
         'name': 'Qualcomm',
-        'role': 'رهبر تراشه‌های موبایل، مودم 5G و هوش مصنوعی لبه',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Qualcomm.md'
+        'filename': 'Qualcomm.md',
+        'sector': 'طراحی بدون کارخانه (Fabless)',
+        'role': 'رهبر تراشه‌های موبایل، مودم 5G و AI لبه'
     },
     'AMAT': {
         'name': 'Applied Materials',
-        'role': 'تجهیزات رسوب، اچینگ و مهندسی مواد ویفر',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Applied Materials.md'
+        'filename': 'Applied Materials.md',
+        'sector': 'تجهیزات ساخت (WFE)',
+        'role': 'تجهیزات رسوب، اچینگ و مهندسی مواد ویفر'
     },
     'LRCX': {
         'name': 'Lam Research',
-        'role': 'تجهیزات تخصصی اچینگ در حافظه‌های پیشرفته',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Lam Research.md'
+        'filename': 'Lam Research.md',
+        'sector': 'تجهیزات ساخت (WFE)',
+        'role': 'تجهیزات تخصصی اچینگ در حافظه‌های پیشرفته'
     },
     'INTC': {
         'name': 'Intel',
-        'role': 'تولیدکننده یکپارچه (IDM) و در حال گذار به فاندری',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Intel.md'
+        'filename': 'Intel.md',
+        'sector': 'تولیدکننده یکپارچه (IDM)',
+        'role': 'تولیدکننده یکپارچه پردازنده و فاندری'
     },
     'TOELY': {
         'name': 'Tokyo Electron (TEL)',
-        'role': 'تجهیزات پوشش‌دهی و توسعه فتورزیست (Track & Etch)',
-        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Tokyo Electron.md'
+        'filename': 'Tokyo Electron.md',
+        'sector': 'تجهیزات ساخت (WFE)',
+        'role': 'تجهیزات پوشش‌دهی و توسعه فتورزیست (Track)'
     }
 }
 
 DASHBOARD_PATH = 'src/site/notes/داشبورد مالی نیمه‌هادی.md'
+SEARCH_ROOT = 'src/site/notes'
+
+def find_file(filename, search_dir):
+    """جستجوی خودکار و داینامیک فایل در تمام زیرپوشه‌های نوت‌ها"""
+    for root, dirs, files in os.walk(search_dir):
+        if filename in files:
+            return os.path.join(root, filename)
+    return None
 
 def fetch_data():
     data = []
-    print("در حال دریافت داده‌های زنده از بازار سهام...")
+    print("در حال دریافت داده‌های مالی زنده...")
     for ticker_symbol, meta in COMPANIES.items():
         try:
             ticker = yf.Ticker(ticker_symbol)
@@ -76,18 +94,18 @@ def fetch_data():
             data.append({
                 'ticker': ticker_symbol,
                 'name': meta['name'],
+                'filename': meta['filename'],
+                'sector': meta['sector'],
                 'role': meta['role'],
-                'file_path': meta['file_path'],
                 'market_cap': market_cap,
                 'revenue': revenue,
                 'gross_margin': gross_margin,
                 'pe_ratio': pe_ratio
             })
-            print(f"✓ {ticker_symbol} دریافت شد.")
+            print(f"✓ داده‌های {ticker_symbol} دریافت شد.")
         except Exception as e:
-            print(f" خطا در {ticker_symbol}: {e}")
+            print(f" خطا در دریافت {ticker_symbol}: {e}")
             
-    # مرتب‌سازی نزولی دلاری
     data.sort(key=lambda x: x['market_cap'] if x['market_cap'] else 0, reverse=True)
     return data
 
@@ -96,11 +114,12 @@ def update_individual_notes(companies_data):
     today_tehran = datetime.now(tehran_offset).strftime('%Y-%m-%d')
     
     for comp in companies_data:
-        path = comp['file_path']
-        if not os.path.exists(path):
+        actual_path = find_file(comp['filename'], SEARCH_ROOT)
+        if not actual_path:
+            print(f"⚠️ فایل {comp['filename']} در هیچ پوشه‌ای پیدا نشد.")
             continue
             
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(actual_path, 'r', encoding='utf-8') as f:
             content = f.read()
 
         match = re.match(r'^---\n(.*?)\n---\n(.*)', content, re.DOTALL)
@@ -124,8 +143,9 @@ def update_individual_notes(companies_data):
         new_frontmatter = yaml.dump(fm, allow_unicode=True, sort_keys=False).strip()
         new_content = f"---\n{new_frontmatter}\n---\n{body}"
 
-        with open(path, 'w', encoding='utf-8') as f:
+        with open(actual_path, 'w', encoding='utf-8') as f:
             f.write(new_content)
+        print(f"بروزرسانی فایل در مسیر: {actual_path}")
 
 def update_dashboard(companies_data):
     if not os.path.exists(DASHBOARD_PATH):
@@ -135,7 +155,8 @@ def update_dashboard(companies_data):
     tehran_offset = timezone(timedelta(hours=3, minutes=30))
     now_tehran = datetime.now(tehran_offset).strftime('%Y-%m-%d ساعت %H:%M به وقت تهران')
     
-    header = "| رتبه | شرکت | نماد | نقش در زنجیره ارزش | ارزش بازار | درآمد سالانه | حاشیه سود ناخالص | P/E |\n|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---:|"
+    # اضافه شدن ستون لایه زنجیره ارزش متناسب با دسته‌بندی ابسیدین شما
+    header = "| رتبه | شرکت | نماد | لایه زنجیره ارزش | نقش و تخصص | ارزش بازار | درآمد سالانه | حاشیه سود ناخالص | P/E |\n|:---:|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---:|"
     
     table_rows = []
     for rank, comp in enumerate(companies_data, 1):
@@ -144,7 +165,7 @@ def update_dashboard(companies_data):
         margin = f"{comp['gross_margin'] * 100:.1f}%" if comp['gross_margin'] else "-"
         pe = f"{comp['pe_ratio']:.1f}" if comp['pe_ratio'] else "-"
         
-        row = f"| {rank} | [[{comp['name']}]] | `{comp['ticker']}` | {comp['role']} | {mcap} | {rev} | {margin} | {pe} |"
+        row = f"| {rank} | [[{comp['name']}]] | `{comp['ticker']}` | {comp['sector']} | {comp['role']} | {mcap} | {rev} | {margin} | {pe} |"
         table_rows.append(row)
         
     full_table = header + "\n" + "\n".join(table_rows)
@@ -163,7 +184,7 @@ def update_dashboard(companies_data):
 
     with open(DASHBOARD_PATH, 'w', encoding='utf-8') as f:
         f.write(new_content)
-    print("داشبورد با موفقیت بازنویسی شد.")
+    print("داشبورد با دسته‌بندی دقیق بازنویسی شد.")
 
 if __name__ == '__main__':
     data = fetch_data()
