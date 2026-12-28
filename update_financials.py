@@ -1,135 +1,161 @@
 
 import os
-import glob
+import re
+from datetime import datetime
 import yfinance as yf
 import yaml
 
-# نگاشت نام فایل‌ها و پوشه‌ها به نماد بورسی شرکت‌ها
-TICKERS = {
-    'ASML': 'ASML',
-    'Tokyo Electron (TEL)': '8035.T',
-    'NVIDIA': 'NVDA',
-    'TSMC': 'TSM',
-    'Broadcom': 'AVGO',
-    'AMD': 'AMD',
-    'Qualcomm': 'QCOM',
-    'Applied Materials': 'AMAT',
-    'Lam Research': 'LRCX',
-    'Intel': 'INTC',
+# لیست نمادها و اطلاعات تکمیلی در زنجیره ارزش
+COMPANIES = {
+    'NVDA': {
+        'name': 'NVIDIA',
+        'role': 'پیشرو شتاب‌دهنده‌های هوش مصنوعی و GPU',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/NVIDIA.md'
+    },
+    'TSM': {
+        'name': 'TSMC',
+        'role': 'غول انحصاری تولید قراردادی پیشرفته (Foundry)',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/TSMC.md'
+    },
+    'ASML': {
+        'name': 'ASML',
+        'role': 'انحصار لیتوگرافی فرابنفش فرین (EUV)',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/ASML.md'
+    },
+    'AVGO': {
+        'name': 'Broadcom',
+        'role': 'زیرساخت شبکه، سوییچ‌های نوری و تراشه‌های اختصاصی AI (ASIC)',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Broadcom.md'
+    },
+    'QCOM': {
+        'name': 'Qualcomm',
+        'role': 'معماری پردازنده‌های موبایل، مودم‌های 5G و پردازش لبه (Edge AI)',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Qualcomm.md'
+    },
+    'AMD': {
+        'name': 'AMD',
+        'role': 'تراشه‌های محاسباتی دیتاسنتر، شتاب‌دهنده‌ها و CPU',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/AMD.md'
+    },
+    'AMAT': {
+        'name': 'Applied Materials',
+        'role': 'تجهیزات رسوب، اچینگ و مهندسی مواد ویفر',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Applied Materials.md'
+    },
+    'INTC': {
+        'name': 'Intel',
+        'role': 'معماری پردازنده سنتی x86 و توسعه کارخانجات تراشه‌سازی',
+        'file_path': 'src/site/notes/Companies- Benchmark-02/هادی جهان/تجهیزات ساخت نیمه هادی/Intel.md'
+    }
 }
 
-ROLE_MAP = {
-    'NVDA': 'پیشرو شتاب‌دهنده‌های هوش مصنوعی و GPU',
-    'TSM': 'غول انحصاری تولید قراردادی تراشه‌های پیشرفته',
-    'AVGO': 'تراشه‌های سفارشی AI و شبکه ارتباطی دیتا‌سنتر',
-    'ASML': 'انحصار مطلق ماشین‌آلات لیتوگرافی EUV',
-    'AMD': 'رقیب مستقیم پردازنده‌های دیتا‌سنتر و GPU',
-    'QCOM': 'رهبر تراشه‌های موبایل و ارتباطات 5G',
-    'AMAT': 'تجهیزات حیاتی لایه‌نشانی و قلم‌زنی ویفر',
-    '8035.T': 'تجهیزات پوشش‌دهی و توسعه فتورزیست',
-    'LRCX': 'تجهیزات تخصصی اچینگ در حافظه‌های پیشرفته',
-    'INTC': 'تولیدکننده یکپارچه (IDM) در حال گذار به فاندری'
-}
+DASHBOARD_PATH = 'src/site/notes/داشبورد مالی نیمه‌هادی.md'
 
-def format_num(val, divisor=1e9, prefix='$', suffix='B'):
-    if val is None or val == 'N/A':
-        return '—'
-    try:
-        return f"{prefix}{val / divisor:,.1f}{suffix}"
-    except:
-        return '—'
-
-def get_stats():
-    data = {}
-    for name, symbol in TICKERS.items():
+def fetch_data():
+    data = []
+    print("در حال دریافت داده‌های زنده از بازار سهام...")
+    for ticker_symbol, meta in COMPANIES.items():
         try:
-            print(f"Fetching data for {name} ({symbol})...")
-            tk = yf.Ticker(symbol)
-            info = tk.info
-            data[name] = {
-                'symbol': symbol,
-                'market_cap': info.get('marketCap'),
-                'revenue_ttm': info.get('totalRevenue'),
-                'gross_margin': info.get('grossMargins'),
-                'pe_ratio': info.get('trailingPE')
-            }
+            ticker = yf.Ticker(ticker_symbol)
+            info = ticker.info
+            
+            market_cap = info.get('marketCap', 0)
+            revenue = info.get('totalRevenue', 0)
+            gross_margin = info.get('grossMargins', 0.0)
+            pe_ratio = info.get('trailingPE', None)
+            
+            data.append({
+                'ticker': ticker_symbol,
+                'name': meta['name'],
+                'role': meta['role'],
+                'file_path': meta['file_path'],
+                'market_cap': market_cap,
+                'revenue': revenue,
+                'gross_margin': gross_margin,
+                'pe_ratio': pe_ratio
+            })
+            print(f"✓ داده‌های {ticker_symbol} دریافت شد.")
         except Exception as e:
-            print(f"Error for {name}: {e}")
+            print(f" خطا در دریافت {ticker_symbol}: {e}")
+            
+    # مرتب‌سازی نزولی بر اساس ارزش بازار
+    data.sort(key=lambda x: x['market_cap'] if x['market_cap'] else 0, reverse=True)
     return data
 
-def update_markdown_files(stats):
-    md_files = glob.glob('src/site/notes/**/*.md', recursive=True)
-    for filepath in md_files:
-        filename = os.path.basename(filepath)
-        for name, data in stats.items():
-            if name.lower() in filename.lower() and not filename.startswith('داشبورد'):
-                with open(filepath, 'r', encoding='utf-8') as f:
-                    content = f.read()
+def update_individual_notes(companies_data):
+    for comp in companies_data:
+        path = comp['file_path']
+        if not os.path.exists(path):
+            continue
+            
+        with open(path, 'r', encoding='utf-8') as f:
+            content = f.read()
 
-                if content.startswith('---'):
-                    parts = content.split('---', 2)
-                    try:
-                        frontmatter = yaml.safe_load(parts[1]) or {}
-                    except Exception:
-                        continue
-                    
-                    frontmatter['market_cap'] = format_num(data['market_cap'])
-                    frontmatter['revenue_ttm'] = format_num(data['revenue_ttm'])
-                    frontmatter['gross_margin'] = f"{data['gross_margin']*100:.1f}%" if data.get('gross_margin') else '—'
-                    frontmatter['pe_ratio'] = round(data['pe_ratio'], 1) if data.get('pe_ratio') else '—'
+        match = re.match(r'^---\n(.*?)\n---\n(.*)', content, re.DOTALL)
+        if match:
+            frontmatter_str = match.group(1)
+            body = match.group(2)
+            try:
+                fm = yaml.safe_load(frontmatter_str) or {}
+            except Exception:
+                fm = {}
+        else:
+            fm = {}
+            body = content
 
-                    new_yaml = yaml.dump(frontmatter, allow_unicode=True, sort_keys=False)
-                    new_content = f"---\n{new_yaml}---{parts[2]}"
-                    with open(filepath, 'w', encoding='utf-8') as f:
-                        f.write(new_content)
-                    print(f"Updated metadata for {filename}")
+        fm['market_cap_b'] = round(comp['market_cap'] / 1e9, 2) if comp['market_cap'] else None
+        fm['revenue_ttm_b'] = round(comp['revenue'] / 1e9, 2) if comp['revenue'] else None
+        fm['gross_margin_pct'] = round(comp['gross_margin'] * 100, 2) if comp['gross_margin'] else None
+        fm['pe_ratio'] = round(comp['pe_ratio'], 2) if comp['pe_ratio'] else None
+        fm['last_financial_update'] = datetime.utcnow().strftime('%Y-%m-%d')
 
-def update_dashboard_table(stats):
-    dashboard_files = glob.glob('src/site/notes/**/داشبورد*.md', recursive=True)
-    if not dashboard_files:
+        new_frontmatter = yaml.dump(fm, allow_unicode=True, sort_keys=False).strip()
+        new_content = f"---\n{new_frontmatter}\n---\n{body}"
+
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(new_content)
+        print(f"بروزرسانی نوت اختصاصی: {path}")
+
+def update_dashboard(companies_data):
+    if not os.path.exists(DASHBOARD_PATH):
+        print(f"فایل داشبورد در مسیر {DASHBOARD_PATH} پیدا نشد!")
         return
-    dash_path = dashboard_files[0]
+
+    now_str = datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
     
-    # مرتب‌سازی بر اساس ارزش بازار نزولی
-    sorted_companies = sorted(
-        stats.items(),
-        key=lambda x: x[1].get('market_cap') or 0,
-        reverse=True
-    )
-
-    table_rows = [
-        "| رتبه | شرکت | نماد | نقش در زنجیره ارزش | ارزش بازار | درآمد سالانه | حاشیه سود ناخالص | P/E |",
-        "| :---: | :--- | :---: | :--- | :---: | :---: | :---: | :---: |"
-    ]
-
-    for rank, (name, d) in enumerate(sorted_companies, 1):
-        mcap = format_num(d['market_cap'])
-        rev = format_num(d['revenue_ttm'])
-        gm = f"{d['gross_margin']*100:.1f}%" if d.get('gross_margin') else '—'
-        pe = f"{d['pe_ratio']:.1f}" if d.get('pe_ratio') else '—'
-        role = ROLE_MAP.get(d['symbol'], '—')
-        table_rows.append(f"| {rank} | [[{name}]] | `{d['symbol']}` | {role} | {mcap} | {rev} | {gm} | {pe} |")
-
+    table_rows = []
+    for rank, comp in enumerate(companies_data, 1):
+        mcap = f"{comp['market_cap'] / 1e9:,.1f}" if comp['market_cap'] else "-"
+        rev = f"{comp['revenue'] / 1e9:,.1f}" if comp['revenue'] else "-"
+        margin = f"{comp['gross_margin'] * 100:.1f}%" if comp['gross_margin'] else "-"
+        pe = f"{comp['pe_ratio']:.1f}" if comp['pe_ratio'] else "-"
+        
+        row = f"| {rank} | [[{comp['name']}]] | `{comp['ticker']}` | {comp['role']} | {mcap} | {rev} | {margin} | {pe} |"
+        table_rows.append(row)
+        
     table_content = "\n".join(table_rows)
 
-    with open(dash_path, 'r', encoding='utf-8') as f:
-        text = f.read()
+    with open(DASHBOARD_PATH, 'r', encoding='utf-8') as f:
+        content = f.read()
 
-    # جایگزینی بخش جدول
-    header_marker = "### 🏛️ جدول مقایسه‌ای ارکان زنجیره ارزش"
-    footer_marker = "---"
+    # جایگزینی یا افزودن زمان بروزرسانی
+    update_badge = f"> 🕒 **آخرین به‌روزرسانی زنده:** `{now_str}`\n"
+    if "> 🕒 **آخرین به‌روزرسانی زنده:**" in content:
+        content = re.sub(r'> 🕒 \*\*آخرین به‌روزرسانی زنده:\*\*.*?\n', update_badge, content)
+    else:
+        content = content.replace("### 🏛️ جدول مقایسه‌ای ارکان زنجیره ارزش\n", f"### 🏛️ جدول مقایسه‌ای ارکان زنجیره ارزش\n\n{update_badge}")
 
-    if header_marker in text:
-        parts = text.split(header_marker)
-        after_header = parts[1]
-        if footer_marker in after_header:
-            footer_part = after_header.split(footer_marker, 1)[1]
-            new_dash_content = f"{parts[0]}{header_marker}\n\n{table_content}\n\n---{footer_part}"
-            with open(dash_path, 'w', encoding='utf-8') as f:
-                f.write(new_dash_content)
-            print(f"Updated dashboard table at {dash_path}")
+    # جایگزینی محتوای جدول
+    pattern = r'(\| رتبه \| شرکت \| نماد \| نقش در زنجیره ارزش \| ارزش بازار \(\$B\) \| درآمد سالانه \(\$B\) \| حاشیه سود ناخالص \| P/E \|\n\|:---:\|:---:\|:---:\|:---\|:---:\|:---:\|:---:\|:---:\|\n)([\s\S]*?)(?=\n\n|\Z)'
+    
+    replacement = r'\g<1>' + table_content
+    new_content = re.sub(pattern, replacement, content)
+
+    with open(DASHBOARD_PATH, 'w', encoding='utf-8') as f:
+        f.write(new_content)
+    print("داشبورد اصلی مقایسه‌ای با موفقیت بازنویسی شد.")
 
 if __name__ == '__main__':
-    data = get_stats()
-    update_markdown_files(data)
-    update_dashboard_table(data)
+    data = fetch_data()
+    update_individual_notes(data)
+    update_dashboard(data)
