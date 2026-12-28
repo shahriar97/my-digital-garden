@@ -5,9 +5,11 @@ dg-note-properties: {}
 market_cap_billion: 18026.94
 revenue_ttm_billion: 2931.32
 gross_margin: 46.4%
-pe_ratio: 44.83
+pe_ratio: 45.0
 last_updated: '2026-12-28'
 ticker: 8035.T
+market_cap: $18,026.9B
+revenue_ttm: $2,931.3B
 ---
 
 

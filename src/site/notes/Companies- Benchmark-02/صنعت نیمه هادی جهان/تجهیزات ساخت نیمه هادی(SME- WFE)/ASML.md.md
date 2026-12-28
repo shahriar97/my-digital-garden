@@ -57,6 +57,8 @@ gross_margin: 54.3%
 pe_ratio: 34.5
 last_updated: '2026-12-28'
 ticker: ASML
+market_cap: $540.4B
+revenue_ttm: $39.5B
 ---
 
 
