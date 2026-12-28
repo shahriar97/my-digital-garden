@@ -1,5 +1,13 @@
 ---
-{"dg-publish":true,"permalink":"/companies-benchmark-02/snet-nymh-hady-jhan/tjhyzat-sakht-nymh-hady-sme-wfe/tokyo-electron-tel/","dg-note-properties":{}}
+dg-publish: true
+permalink: /companies-benchmark-02/snet-nymh-hady-jhan/tjhyzat-sakht-nymh-hady-sme-wfe/tokyo-electron-tel/
+dg-note-properties: {}
+market_cap_billion: 18026.94
+revenue_ttm_billion: 2931.32
+gross_margin: 46.4%
+pe_ratio: 44.83
+last_updated: '2026-12-28'
+ticker: 8035.T
 ---
 
 
