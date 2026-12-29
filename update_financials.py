@@ -1,4 +1,5 @@
 
+
 import os
 import re
 import yfinance as yf
@@ -6,16 +7,16 @@ from datetime import datetime
 import pytz
 
 COMPANY_METRICS = {
-    'NVDA': {'name': 'NVIDIA', 'path': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
-    'TSM':  {'name': 'TSMC', 'path': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
-    'AVGO': {'name': 'Broadcom', 'path': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
-    'ASML': {'name': 'ASML', 'path': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
-    'AMD':  {'name': 'AMD', 'path': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
-    'QCOM': {'name': 'Qualcomm', 'path': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
-    'AMAT': {'name': 'Applied Materials', 'path': 'Applied-Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
-    'TOELY':{'name': 'Tokyo Electron', 'path': 'Tokyo-Electron-(TEL)', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
-    'LRCX': {'name': 'Lam Research', 'path': 'Lam-Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
-    'INTC': {'name': 'Intel', 'path': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
+    'NVDA': {'name': 'NVIDIA', 'file': 'NVIDIA.md', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
+    'TSM':  {'name': 'TSMC', 'file': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
+    'AVGO': {'name': 'Broadcom', 'file': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
+    'ASML': {'name': 'ASML', 'file': 'ASML.md', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
+    'AMD':  {'name': 'AMD', 'file': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
+    'QCOM': {'name': 'Qualcomm', 'file': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
+    'AMAT': {'name': 'Applied Materials', 'file': 'Applied-Materials.md', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
+    'TOELY':{'name': 'Tokyo Electron', 'file': 'Tokyo-Electron-(TEL)', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
+    'LRCX': {'name': 'Lam Research', 'file': 'Lam-Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
+    'INTC': {'name': 'Intel', 'file': 'Intel.md', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
 }
 
 def format_market_cap(cap):
@@ -41,7 +42,7 @@ def fetch_data():
             data.append({
                 'ticker': ticker,
                 'name': meta['name'],
-                'path': meta['path'],
+                'file': meta['file'],
                 'country': meta['country'],
                 'price': f"${price:.2f}",
                 'market_cap': format_market_cap(cap),
@@ -73,54 +74,50 @@ def generate_table(data):
     
     rows = []
     for rank, item in enumerate(data, 1):
-        # ساخت لینک استاندارد مارک‌داون که در تمامی تم‌ها و جداول رندر می‌شود
-        company_link = f"[{item['name']}](/{item['path']})"
+        # تگ لینک مستقیم HTML با رنگ مشخص، بدون اینکه وابستگی به مارک‌داون یا تداخل با جدول داشته باشد
+        link_tag = f'<a href="{item["file"]}" style="color: #60a5fa; font-weight: bold; text-decoration: underline;">{item["name"]}</a>'
         rows.append(
-            f"| {rank} | **{company_link}** | `{item['ticker']}` | {item['country']} | "
+            f"| {rank} | {link_tag} | `{item['ticker']}` | {item['country']} | "
             f"{item['market_cap']} | {item['price']} | {item['pe']} | {item['gm']} | {item['rd']} | {item['sector']} |"
         )
     
     return header + "\n".join(rows)
 
 def update_file():
-    target_pattern = re.compile(r'داشبورد.*نیمه‌?هادی.*\.md$', re.IGNORECASE)
     notes_dir = 'src/site/notes'
+    target_files = []
     
-    target_path = None
+    # پیدا کردن تمامی فایل‌هایی که نامشان داشبورد نیمه‌هادی است تا مطمئن شویم فایل فعال روی سایت حتماً تغییر می‌کند
     for root, dirs, files in os.walk(notes_dir):
         for f in files:
-            if target_pattern.search(f):
-                target_path = os.path.join(root, f)
-                break
-        if target_path:
-            break
-            
-    if not target_path:
+            if 'داشبورد' in f and 'نیمه' in f and f.endswith('.md'):
+                target_files.append(os.path.join(root, f))
+                
+    if not target_files:
         print("Target markdown file not found!")
         return
 
-    print(f"Found target file: {target_path}")
     data = fetch_data()
     if not data:
         print("No market data fetched.")
         return
 
     new_table = generate_table(data)
-    
-    with open(target_path, 'r', encoding='utf-8') as f:
-        content = f.read()
 
-    pattern = r'(> \[!INFO\][\s\S]*?\|.*?IDM / Processors.*?\|)'
-    if re.search(pattern, content):
-        updated_content = re.sub(pattern, new_table, content)
-    else:
-        fallback_pattern = r'(> \[!INFO\][\s\S]*?)(?=### 🗺|$)'
-        updated_content = re.sub(fallback_pattern, new_table + "\n\n", content)
+    for target_path in target_files:
+        print(f"Updating file: {target_path}")
+        with open(target_path, 'r', encoding='utf-8') as f:
+            content = f.read()
 
-    with open(target_path, 'w', encoding='utf-8') as f:
-        f.write(updated_content)
-        
-    print("Dashboard updated successfully!")
+        # جایگزینی کل جدول از شروع کال‌اوت INFO تا انتهای ردیف‌های جدول
+        pattern = r'(> \[!INFO\][\s\S]*?)(?=### 🗺|### راهنما|$)'
+        if re.search(pattern, content):
+            updated_content = re.sub(pattern, new_table + "\n\n", content)
+            with open(target_path, 'w', encoding='utf-8') as f:
+                f.write(updated_content)
+            print(f"Updated: {target_path}")
 
 if __name__ == '__main__':
     update_file()
+
+ 
