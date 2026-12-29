@@ -1,192 +1,127 @@
+
 import os
 import re
-from datetime import datetime, timezone, timedelta
 import yfinance as yf
-import yaml
+from datetime import datetime
+import pytz
 
-# تعریف شرکت‌ها همراه با نام فایل و لایه زنجیره ارزش
-COMPANIES = {
-    'NVDA': {
-        'name': 'NVIDIA',
-        'filename': 'NVIDIA.md',
-        'sector': 'طراحی بدون کارخانه (Fabless)',
-        'role': 'پیشرو شتاب‌دهنده‌های هوش مصنوعی و GPU'
-    },
-    'TSM': {
-        'name': 'TSMC',
-        'filename': 'TSMC.md',
-        'sector': 'ریخته‌گری (Foundry)',
-        'role': 'غول انحصاری تولید قراردادی پیشرفته'
-    },
-    'AVGO': {
-        'name': 'Broadcom',
-        'filename': 'Broadcom.md',
-        'sector': 'طراحی بدون کارخانه (Fabless)',
-        'role': 'زیرساخت شبکه و تراشه‌های سفارشی AI'
-    },
-    'ASML': {
-        'name': 'ASML',
-        'filename': 'ASML.md',
-        'sector': 'تجهیزات ساخت (WFE)',
-        'role': 'انحصار مطلق ماشین‌آلات لیتوگرافی EUV'
-    },
-    'AMD': {
-        'name': 'AMD',
-        'filename': 'AMD.md',
-        'sector': 'طراحی بدون کارخانه (Fabless)',
-        'role': 'پردازنده‌های دیتاسنتر، شتاب‌دهنده‌ها و CPU'
-    },
-    'QCOM': {
-        'name': 'Qualcomm',
-        'filename': 'Qualcomm.md',
-        'sector': 'طراحی بدون کارخانه (Fabless)',
-        'role': 'رهبر تراشه‌های موبایل، مودم 5G و AI لبه'
-    },
-    'AMAT': {
-        'name': 'Applied Materials',
-        'filename': 'Applied Materials.md',
-        'sector': 'تجهیزات ساخت (WFE)',
-        'role': 'تجهیزات رسوب، اچینگ و مهندسی مواد ویفر'
-    },
-    'LRCX': {
-        'name': 'Lam Research',
-        'filename': 'Lam Research.md',
-        'sector': 'تجهیزات ساخت (WFE)',
-        'role': 'تجهیزات تخصصی اچینگ در حافظه‌های پیشرفته'
-    },
-    'INTC': {
-        'name': 'Intel',
-        'filename': 'Intel.md',
-        'sector': 'تولیدکننده یکپارچه (IDM)',
-        'role': 'تولیدکننده یکپارچه پردازنده و فاندری'
-    },
-    'TOELY': {
-        'name': 'Tokyo Electron (TEL)',
-        'filename': 'Tokyo Electron.md',
-        'sector': 'تجهیزات ساخت (WFE)',
-        'role': 'تجهیزات پوشش‌دهی و توسعه فتورزیست (Track)'
-    }
+# نمادهای مورد نظر به همراه اطلاعات ثابت (کشور، حاشیه سود، R&D، بخش زنجیره)
+COMPANY_METRICS = {
+    'NVDA': {'name': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
+    'TSM':  {'name': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
+    'AVGO': {'name': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
+    'ASML': {'name': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
+    'AMD':  {'name': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
+    'QCOM': {'name': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
+    'AMAT': {'name': 'Applied Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
+    'TOELY':{'name': 'Tokyo Electron', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
+    'LRCX': {'name': 'Lam Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
+    'INTC': {'name': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
 }
 
-DASHBOARD_PATH = 'src/site/notes/داشبورد مالی نیمه‌هادی.md'
-SEARCH_ROOT = 'src/site/notes'
-
-def find_file(filename, search_dir):
-    """جستجوی خودکار و داینامیک فایل در تمام زیرپوشه‌های نوت‌ها"""
-    for root, dirs, files in os.walk(search_dir):
-        if filename in files:
-            return os.path.join(root, filename)
-    return None
+def format_market_cap(cap):
+    if not cap:
+        return "—"
+    if cap >= 1e12:
+        return f"${cap/1e12:.1f}B".replace('B', 'T')
+    elif cap >= 1e9:
+        return f"${cap/1e9:.1f}B"
+    return f"${cap/1e6:.1f}M"
 
 def fetch_data():
     data = []
-    print("در حال دریافت داده‌های مالی زنده...")
-    for ticker_symbol, meta in COMPANIES.items():
+    for ticker, meta in COMPANY_METRICS.items():
         try:
-            ticker = yf.Ticker(ticker_symbol)
-            info = ticker.info
-            
-            market_cap = info.get('marketCap', 0)
-            revenue = info.get('totalRevenue', 0)
-            gross_margin = info.get('grossMargins', 0.0)
-            pe_ratio = info.get('trailingPE', None)
+            t = yf.Ticker(ticker)
+            info = t.info
+            price = info.get('currentPrice') or info.get('regularMarketPrice') or 0.0
+            cap = info.get('marketCap') or 0
+            pe = info.get('trailingPE')
+            pe_str = f"{pe:.1f}" if pe else "—"
             
             data.append({
-                'ticker': ticker_symbol,
+                'ticker': ticker,
                 'name': meta['name'],
-                'filename': meta['filename'],
+                'country': meta['country'],
+                'price': f"${price:.2f}",
+                'market_cap': format_market_cap(cap),
+                'pe': pe_str,
+                'gm': meta['gm'],
+                'rd': meta['rd'],
                 'sector': meta['sector'],
-                'role': meta['role'],
-                'market_cap': market_cap,
-                'revenue': revenue,
-                'gross_margin': gross_margin,
-                'pe_ratio': pe_ratio
+                'raw_cap': cap
             })
-            print(f"✓ داده‌های {ticker_symbol} دریافت شد.")
         except Exception as e:
-            print(f" خطا در دریافت {ticker_symbol}: {e}")
+            print(f"Error fetching {ticker}: {e}")
             
-    data.sort(key=lambda x: x['market_cap'] if x['market_cap'] else 0, reverse=True)
+    # مرتب‌سازی بر اساس ارزش بازار
+    data.sort(key=lambda x: x['raw_cap'], reverse=True)
     return data
 
-def update_individual_notes(companies_data):
-    tehran_offset = timezone(timedelta(hours=3, minutes=30))
-    today_tehran = datetime.now(tehran_offset).strftime('%Y-%m-%d')
+def generate_table(data):
+    tehran_tz = pytz.timezone('Asia/Tehran')
+    now_tehran = datetime.now(tehran_tz).strftime('%Y-%m-%d %H:%M')
     
-    for comp in companies_data:
-        actual_path = find_file(comp['filename'], SEARCH_ROOT)
-        if not actual_path:
-            print(f"⚠️ فایل {comp['filename']} در هیچ پوشه‌ای پیدا نشد.")
-            continue
+    header = (
+        f"> [!INFO] **سیستم مانیتورینگ خودکار داده‌های مالی و بنیادی**\n"
+        f"> این داشبورد وضعیت مالی، بازدهی و شدت نوآوری غول‌های زنجیره ارزش نیمه‌هادی را مانیتور می‌کند.\n"
+        f"> **آخرین وضعیت همگام‌سازی:** بروزرسانی خودکار فعال است ({now_tehran} به وقت تهران)\n\n"
+        f"---\n\n"
+        f"### جدول مقایسه شرکت‌های شاخص زنجیره ارزش\n\n"
+        f"| رتبه | شرکت | نماد | کشور | ارزش بازار | قیمت ($) | نسبت P/E | حاشیه سود ناخالص | سهم R&D از درآمد | بخش زنجیره ارزش |\n"
+        f"| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
+    )
+    
+    rows = []
+    for rank, item in enumerate(data, 1):
+        rows.append(
+            f"| {rank} | **{item['name']}** | `{item['ticker']}` | {item['country']} | "
+            f"{item['market_cap']} | {item['price']} | {item['pe']} | {item['gm']} | {item['rd']} | {item['sector']} |"
+        )
+    
+    return header + "\n".join(rows)
+
+def update_file():
+    target_pattern = re.compile(r'داشبورد.*نیمه‌?هادی.*\.md$', re.IGNORECASE)
+    notes_dir = 'src/site/notes'
+    
+    target_path = None
+    for root, dirs, files in os.walk(notes_dir):
+        for f in files:
+            if target_pattern.search(f):
+                target_path = os.path.join(root, f)
+                break
+        if target_path:
+            break
             
-        with open(actual_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        match = re.match(r'^---\n(.*?)\n---\n(.*)', content, re.DOTALL)
-        if match:
-            frontmatter_str = match.group(1)
-            body = match.group(2)
-            try:
-                fm = yaml.safe_load(frontmatter_str) or {}
-            except Exception:
-                fm = {}
-        else:
-            fm = {}
-            body = content
-
-        fm['market_cap_b'] = round(comp['market_cap'] / 1e9, 2) if comp['market_cap'] else None
-        fm['revenue_ttm_b'] = round(comp['revenue'] / 1e9, 2) if comp['revenue'] else None
-        fm['gross_margin_pct'] = round(comp['gross_margin'] * 100, 2) if comp['gross_margin'] else None
-        fm['pe_ratio'] = round(comp['pe_ratio'], 2) if comp['pe_ratio'] else None
-        fm['last_financial_update'] = today_tehran
-
-        new_frontmatter = yaml.dump(fm, allow_unicode=True, sort_keys=False).strip()
-        new_content = f"---\n{new_frontmatter}\n---\n{body}"
-
-        with open(actual_path, 'w', encoding='utf-8') as f:
-            f.write(new_content)
-        print(f"بروزرسانی فایل در مسیر: {actual_path}")
-
-def update_dashboard(companies_data):
-    if not os.path.exists(DASHBOARD_PATH):
-        print("داشبورد یافت نشد!")
+    if not target_path:
+        print("Target markdown file not found!")
         return
 
-    tehran_offset = timezone(timedelta(hours=3, minutes=30))
-    now_tehran = datetime.now(tehran_offset).strftime('%Y-%m-%d ساعت %H:%M به وقت تهران')
-    
-    # اضافه شدن ستون لایه زنجیره ارزش متناسب با دسته‌بندی ابسیدین شما
-    header = "| رتبه | شرکت | نماد | لایه زنجیره ارزش | نقش و تخصص | ارزش بازار | درآمد سالانه | حاشیه سود ناخالص | P/E |\n|:---:|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---:|"
-    
-    table_rows = []
-    for rank, comp in enumerate(companies_data, 1):
-        mcap = f"${comp['market_cap'] / 1e9:,.1f}B" if comp['market_cap'] else "-"
-        rev = f"${comp['revenue'] / 1e9:,.1f}B" if comp['revenue'] else "-"
-        margin = f"{comp['gross_margin'] * 100:.1f}%" if comp['gross_margin'] else "-"
-        pe = f"{comp['pe_ratio']:.1f}" if comp['pe_ratio'] else "-"
-        
-        row = f"| {rank} | [[{comp['name']}]] | `{comp['ticker']}` | {comp['sector']} | {comp['role']} | {mcap} | {rev} | {margin} | {pe} |"
-        table_rows.append(row)
-        
-    full_table = header + "\n" + "\n".join(table_rows)
+    print(f"Found target file: {target_path}")
+    data = fetch_data()
+    if not data:
+        print("No market data fetched.")
+        return
 
-    with open(DASHBOARD_PATH, 'r', encoding='utf-8') as f:
+    new_table = generate_table(data)
+    
+    with open(target_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    update_badge = f"> 🕒 **آخرین به‌روزرسانی زنده:** `{now_tehran}`"
-
-    target_header = "### 🏛️ جدول مقایسه‌ای ارکان زنجیره ارزش"
-    if target_header in content:
-        prefix = content.split(target_header)[0]
-        new_content = f"{prefix}{target_header}\n\n{update_badge}\n\n{full_table}\n"
+    # جایگزینی جدول بدون دستکاری بخش‌های توضیحی و متادیتا
+    pattern = r'(> \[!INFO\][\s\S]*?\|.*?IDM / Processors.*?\|)'
+    if re.search(pattern, content):
+        updated_content = re.sub(pattern, new_table, content)
     else:
-        new_content = f"{content}\n\n{target_header}\n\n{update_badge}\n\n{full_table}\n"
+        # در صورت عدم تطابق دقیق، جایگزینی از سرفصل تا بخش راهنما
+        fallback_pattern = r'(> \[!INFO\][\s\S]*?)(?=### 🗺|$)'
+        updated_content = re.sub(fallback_pattern, new_table + "\n\n", content)
 
-    with open(DASHBOARD_PATH, 'w', encoding='utf-8') as f:
-        f.write(new_content)
-    print("داشبورد با دسته‌بندی دقیق بازنویسی شد.")
+    with open(target_path, 'w', encoding='utf-8') as f:
+        f.write(updated_content)
+        
+    print("Dashboard updated successfully!")
 
 if __name__ == '__main__':
-    data = fetch_data()
-    update_individual_notes(data)
-    update_dashboard(data)
+    update_file()
