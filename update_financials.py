@@ -5,16 +5,16 @@ from datetime import datetime
 import pytz
 
 COMPANY_METRICS = {
-    'NVDA': {'name': 'NVIDIA', 'note': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
-    'TSM': {'name': 'TSMC', 'note': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
-    'AVGO': {'name': 'Broadcom', 'note': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
-    'ASML': {'name': 'ASML', 'note': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
-    'AMD': {'name': 'AMD', 'note': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
-    'QCOM': {'name': 'Qualcomm', 'note': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
-    'AMAT': {'name': 'Applied Materials', 'note': 'Applied Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
-    'TOELY': {'name': 'Tokyo Electron', 'note': 'Tokyo Electron', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
-    'LRCX': {'name': 'Lam Research', 'note': 'Lam Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
-    'INTC': {'name': 'Intel', 'note': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
+    'NVDA': {'name': 'NVIDIA', 'file': 'NVIDIA.md', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
+    'TSM': {'name': 'TSMC', 'file': 'TSMC.md', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
+    'AVGO': {'name': 'Broadcom', 'file': 'Broadcom.md', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
+    'ASML': {'name': 'ASML', 'file': 'ASML.md', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
+    'AMD': {'name': 'AMD', 'file': 'AMD.md', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
+    'QCOM': {'name': 'Qualcomm', 'file': 'Qualcomm.md', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
+    'AMAT': {'name': 'Applied Materials', 'file': 'Applied Materials.md', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
+    'TOELY': {'name': 'Tokyo Electron', 'file': 'Tokyo Electron.md', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
+    'LRCX': {'name': 'Lam Research', 'file': 'Lam Research.md', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
+    'INTC': {'name': 'Intel', 'file': 'Intel.md', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
 }
 
 def format_market_cap(cap):
@@ -40,7 +40,7 @@ def fetch_data():
             data.append({
                 'ticker': ticker,
                 'name': meta['name'],
-                'note': meta['note'],
+                'file': meta['file'],
                 'country': meta['country'],
                 'price': f"${price:.2f}",
                 'market_cap': format_market_cap(cap),
@@ -69,8 +69,8 @@ def generate_table(data):
     ]
 
     for rank, item in enumerate(data, 1):
-        # ساخت لینک بدون هیچ فاصله اضافه
-        company_link = f"[[{item['note']}|{item['name']}]]"
+        # استفاده همزمان از فرمت ویکی‌لینک و پسوند سازگار با دیجیتال گاردن
+        company_link = f"[[{item['file']}|{item['name']}]]"
         lines.append(
             f"| {rank} | {company_link} | `{item['ticker']}` | {item['country']} | "
             f"{item['market_cap']} | {item['price']} | {item['pe']} | {item['gm']} | {item['rd']} | {item['sector']} |"
