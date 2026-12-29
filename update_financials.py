@@ -1,3 +1,4 @@
+
 import os
 import re
 import yfinance as yf
@@ -5,16 +6,16 @@ from datetime import datetime
 import pytz
 
 COMPANY_METRICS = {
-    'NVDA': {'name': 'NVIDIA', 'page': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
-    'TSM':  {'name': 'TSMC', 'page': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
-    'AVGO': {'name': 'Broadcom', 'page': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
-    'ASML': {'name': 'ASML', 'page': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
-    'AMD':  {'name': 'AMD', 'page': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
-    'QCOM': {'name': 'Qualcomm', 'page': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
-    'AMAT': {'name': 'Applied Materials', 'page': 'Applied Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
-    'TOELY':{'name': 'Tokyo Electron', 'page': 'Tokyo Electron', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
-    'LRCX': {'name': 'Lam Research', 'page': 'Lam Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
-    'INTC': {'name': 'Intel', 'page': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
+    'NVDA': {'name': 'NVIDIA', 'slug': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
+    'TSM':  {'name': 'TSMC', 'slug': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
+    'AVGO': {'name': 'Broadcom', 'slug': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
+    'ASML': {'name': 'ASML', 'slug': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
+    'AMD':  {'name': 'AMD', 'slug': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
+    'QCOM': {'name': 'Qualcomm', 'slug': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
+    'AMAT': {'name': 'Applied Materials', 'slug': 'Applied Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
+    'TOELY':{'name': 'Tokyo Electron', 'slug': 'Tokyo Electron', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
+    'LRCX': {'name': 'Lam Research', 'slug': 'Lam Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
+    'INTC': {'name': 'Intel', 'slug': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
 }
 
 def format_market_cap(cap):
@@ -40,7 +41,7 @@ def fetch_data():
             data.append({
                 'ticker': ticker,
                 'name': meta['name'],
-                'page': meta['page'],
+                'slug': meta['slug'],
                 'country': meta['country'],
                 'price': f"${price:.2f}",
                 'market_cap': format_market_cap(cap),
@@ -67,13 +68,13 @@ def generate_table(data):
         f"---\n\n"
         f"### جدول مقایسه شرکت‌های شاخص زنجیره ارزش\n\n"
         f"| رتبه | شرکت | نماد | کشور | ارزش بازار | قیمت ($) | نسبت P/E | حاشیه سود ناخالص | سهم R&D از درآمد | بخش زنجیره ارزش |\n"
-        f"| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
+        f"| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | \n"
     )
     
     rows = []
     for rank, item in enumerate(data, 1):
-        # لینک‌دار کردن نام شرکت برای دیجیتال گاردن
-        company_link = f"[[{item['page']}\\|{item['name']}]]"
+        # لینک استاندارد برای سازگاری هم‌زمان با ابسیدین و Quartz
+        company_link = f"[[{item['slug']}]]"
         rows.append(
             f"| {rank} | **{company_link}** | `{item['ticker']}` | {item['country']} | "
             f"{item['market_cap']} | {item['price']} | {item['pe']} | {item['gm']} | {item['rd']} | {item['sector']} |"
