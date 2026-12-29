@@ -1,29 +1,27 @@
-
 import os
 import re
 import yfinance as yf
 from datetime import datetime
 import pytz
 
-# نمادهای مورد نظر به همراه اطلاعات ثابت (کشور، حاشیه سود، R&D، بخش زنجیره)
 COMPANY_METRICS = {
-    'NVDA': {'name': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
-    'TSM':  {'name': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
-    'AVGO': {'name': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
-    'ASML': {'name': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
-    'AMD':  {'name': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
-    'QCOM': {'name': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
-    'AMAT': {'name': 'Applied Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
-    'TOELY':{'name': 'Tokyo Electron', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
-    'LRCX': {'name': 'Lam Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
-    'INTC': {'name': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
+    'NVDA': {'name': 'NVIDIA', 'page': 'NVIDIA', 'country': '🇺🇸 آمریکا', 'gm': '75.1%', 'rd': '11.8%', 'sector': 'Fabless / GPU & AI'},
+    'TSM':  {'name': 'TSMC', 'page': 'TSMC', 'country': '🇹🇼 تایوان', 'gm': '54.3%', 'rd': '8.2%', 'sector': 'Foundry / Manufacturing'},
+    'AVGO': {'name': 'Broadcom', 'page': 'Broadcom', 'country': '🇺🇸 آمریکا', 'gm': '62.5%', 'rd': '14.5%', 'sector': 'Fabless / Networking & AI'},
+    'ASML': {'name': 'ASML', 'page': 'ASML', 'country': '🇳🇱 هلند', 'gm': '51.3%', 'rd': '15.1%', 'sector': 'WFE / Lithography'},
+    'AMD':  {'name': 'AMD', 'page': 'AMD', 'country': '🇺🇸 آمریکا', 'gm': '50.2%', 'rd': '23.4%', 'sector': 'Fabless / CPU & GPU'},
+    'QCOM': {'name': 'Qualcomm', 'page': 'Qualcomm', 'country': '🇺🇸 آمریکا', 'gm': '56.1%', 'rd': '22.3%', 'sector': 'Fabless / Mobile & SoC'},
+    'AMAT': {'name': 'Applied Materials', 'page': 'Applied Materials', 'country': '🇺🇸 آمریکا', 'gm': '47.4%', 'rd': '11.2%', 'sector': 'WFE / Deposition & Etch'},
+    'TOELY':{'name': 'Tokyo Electron', 'page': 'Tokyo Electron', 'country': '🇯🇵 ژاپن', 'gm': '45.8%', 'rd': '11.5%', 'sector': 'WFE / Track & Thermal'},
+    'LRCX': {'name': 'Lam Research', 'page': 'Lam Research', 'country': '🇺🇸 آمریکا', 'gm': '48.0%', 'rd': '11.8%', 'sector': 'WFE / Etch & Clean'},
+    'INTC': {'name': 'Intel', 'page': 'Intel', 'country': '🇺🇸 آمریکا', 'gm': '39.2%', 'rd': '30.1%', 'sector': 'IDM / Processors'}
 }
 
 def format_market_cap(cap):
     if not cap:
         return "—"
     if cap >= 1e12:
-        return f"${cap/1e12:.1f}B".replace('B', 'T')
+        return f"${cap/1e12:.1f}T"
     elif cap >= 1e9:
         return f"${cap/1e9:.1f}B"
     return f"${cap/1e6:.1f}M"
@@ -42,6 +40,7 @@ def fetch_data():
             data.append({
                 'ticker': ticker,
                 'name': meta['name'],
+                'page': meta['page'],
                 'country': meta['country'],
                 'price': f"${price:.2f}",
                 'market_cap': format_market_cap(cap),
@@ -54,7 +53,6 @@ def fetch_data():
         except Exception as e:
             print(f"Error fetching {ticker}: {e}")
             
-    # مرتب‌سازی بر اساس ارزش بازار
     data.sort(key=lambda x: x['raw_cap'], reverse=True)
     return data
 
@@ -74,8 +72,10 @@ def generate_table(data):
     
     rows = []
     for rank, item in enumerate(data, 1):
+        # لینک‌دار کردن نام شرکت برای دیجیتال گاردن
+        company_link = f"[[{item['page']}\\|{item['name']}]]"
         rows.append(
-            f"| {rank} | **{item['name']}** | `{item['ticker']}` | {item['country']} | "
+            f"| {rank} | **{company_link}** | `{item['ticker']}` | {item['country']} | "
             f"{item['market_cap']} | {item['price']} | {item['pe']} | {item['gm']} | {item['rd']} | {item['sector']} |"
         )
     
@@ -109,12 +109,10 @@ def update_file():
     with open(target_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    # جایگزینی جدول بدون دستکاری بخش‌های توضیحی و متادیتا
     pattern = r'(> \[!INFO\][\s\S]*?\|.*?IDM / Processors.*?\|)'
     if re.search(pattern, content):
         updated_content = re.sub(pattern, new_table, content)
     else:
-        # در صورت عدم تطابق دقیق، جایگزینی از سرفصل تا بخش راهنما
         fallback_pattern = r'(> \[!INFO\][\s\S]*?)(?=### 🗺|$)'
         updated_content = re.sub(fallback_pattern, new_table + "\n\n", content)
 
